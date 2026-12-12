@@ -233,7 +233,11 @@ public class LabelComponent extends BaseUIComponent {
     @Override
     public void drawTooltip(OwoUIGraphics context, int mouseX, int mouseY, float partialTicks, float delta) {
         super.drawTooltip(context, mouseX, mouseY, partialTicks, delta);
-        context.componentHoverEffect(this.textRenderer, this.styleAt(mouseX - this.x, mouseY - this.y), mouseX, mouseY);
+
+        var hoveredStyle = this.styleAt(mouseX - this.x, mouseY - this.y);
+        if (hoveredStyle != null) {
+            context.componentHoverEffect(this.textRenderer, hoveredStyle, mouseX, mouseY);
+        }
     }
 
     @Override
