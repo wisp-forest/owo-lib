@@ -153,6 +153,10 @@ public abstract class AbstractContainerMenuMixin implements OwoAbstractContainer
 
     @Override
     public void owo$readPropertySync(MenuNetworkingInternals.SyncPropertiesPacket packet) {
+        if (this.properties.isEmpty()) {
+            return;
+        }
+
         int count = packet.payload().readVarInt();
 
         for (int i = 0; i < count; i++) {
