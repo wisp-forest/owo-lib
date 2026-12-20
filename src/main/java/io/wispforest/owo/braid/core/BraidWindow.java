@@ -7,7 +7,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.device.GpuSurface;
 import com.mojang.renderpearl.api.device.SurfaceException;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
 import io.wispforest.owo.Owo;
 import io.wispforest.owo.braid.core.cursor.CursorController;
 import io.wispforest.owo.braid.core.cursor.CursorStyle;
@@ -24,7 +23,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 import org.jetbrains.annotations.ApiStatus;
 import org.joml.Vector4f;
-import org.lwjgl.opengl.GL32;
 import org.lwjgl.sdl.*;
 import org.lwjgl.system.NativeResource;
 
@@ -219,23 +217,6 @@ public class BraidWindow implements Surface {
         return resource;
     }
 
-    private static void withContext(long contextHandle, Runnable fn) {
-        if (IS_VULKAN.get()) {
-            fn.run();
-            return;
-        }
-
-        var activeContext = SDLVideo.SDL_GL_GetCurrentContext();
-        var window = SDLVideo.SDL_GL_GetCurrentWindow();
-
-        try {
-            SDLVideo.SDL_GL_MakeCurrent(window, contextHandle);
-            fn.run();
-        } finally {
-            SDLVideo.SDL_GL_MakeCurrent(window, activeContext);
-        }
-    }
-
     private static final Supplier<Boolean> IS_VULKAN = Suppliers.memoize(() -> !RenderSystem.getDevice().getDeviceInfo().backendName().equals("OpenGL"));
 
     @ApiStatus.Internal
@@ -249,59 +230,12 @@ public class BraidWindow implements Surface {
 
     public record OpenResult(AppState state, BraidWindow window) {}
 
-    private sealed interface Swapchain permits GlSwapchain, VulkanSwapchain {
+    private sealed interface Swapchain permits VulkanSwapchain {
         void prepareFrame();
         void present();
 
         void resize();
         void dispose();
-    }
-
-    private final class GlSwapchain implements Swapchain {
-
-        private int localFbo;
-
-        @Override
-        public void prepareFrame() {}
-
-        @Override
-        public void present() {
-            withContext(backendWindow.handle(), () -> {
-                GL32.glBindFramebuffer(GL32.GL_READ_FRAMEBUFFER, this.localFbo);
-                GL32.glBindFramebuffer(GL32.GL_DRAW_FRAMEBUFFER, 0);
-
-                GL32.glBlitFramebuffer(
-                    0, 0, backendWindow.getWidth(), backendWindow.getHeight(),
-                    0, 0, backendWindow.getWidth(), backendWindow.getHeight(),
-                    GL32.GL_COLOR_BUFFER_BIT,
-                    GL32.GL_NEAREST
-                );
-
-                SDLVideo.SDL_GL_SwapWindow(backendWindow.handle());
-            });
-        }
-
-        @Override
-        public void resize() {
-            withContext(backendWindow.handle(), () -> {
-                if (this.localFbo != 0) {
-                    GL32.glDeleteFramebuffers(this.localFbo);
-                }
-
-                this.localFbo = GL32.glGenFramebuffers();
-                GL32.glBindFramebuffer(GL32.GL_FRAMEBUFFER, this.localFbo);
-                GL32.glFramebufferTexture2D(GL32.GL_FRAMEBUFFER, GL32.GL_COLOR_ATTACHMENT0, GL32.GL_TEXTURE_2D, ((GlTexture) remoteTarget.getColorTexture()).glId(), 0);
-
-                if (GL32.glCheckFramebufferStatus(GL32.GL_FRAMEBUFFER) != GL32.GL_FRAMEBUFFER_COMPLETE) {
-                    throw new UnsupportedOperationException("Failed to initialize local FBO");
-                }
-            });
-        }
-
-        @Override
-        public void dispose() {
-            GL32.glDeleteFramebuffers(this.localFbo);
-        }
     }
 
     private final class VulkanSwapchain implements Swapchain {
