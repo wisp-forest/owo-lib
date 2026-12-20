@@ -2,12 +2,12 @@ package io.wispforest.owo.braid.util;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import io.wispforest.owo.Owo;
+import io.wispforest.owo.braid.core.BraidGraphics;
 import io.wispforest.owo.braid.core.Surface;
 import io.wispforest.owo.mixin.braid.GameRendererAccessor;
 import io.wispforest.owo.mixin.braid.GuiRendererAccessor;
 import io.wispforest.owo.util.pond.BraidGuiRendererExtension;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 
@@ -26,12 +26,14 @@ public class BraidGuiRenderer extends GuiRenderer {
         this.client = client;
     }
 
-    public GuiGraphicsExtractor newGraphics(double mouseX, double mouseY) {
+    public BraidGraphics newGraphics(Surface surface, double mouseX, double mouseY) {
         this.trySetFabricState();
-        return new GuiGraphicsExtractor(
+        return new BraidGraphics(
             this.client,
             ((GuiRendererAccessor) this).owo$getRenderState(),
-            (int) mouseX, (int) mouseY
+            (int) mouseX, (int) mouseY,
+            null,
+            surface
         );
     }
 

@@ -28,7 +28,7 @@ public class BraidWindowScheduler {
                 Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks()
             );
 
-            app.state().draw(app.surface().guiRenderer.newGraphics(app.state().cursorPosition().x(), app.state().cursorPosition().y()));
+            app.state().draw(app.surface().guiRenderer.newGraphics(app.surface(), app.state().cursorPosition().x(), app.state().cursorPosition().y()));
         }
     }
 
