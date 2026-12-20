@@ -26,6 +26,7 @@ import org.joml.Vector4f;
 import org.lwjgl.sdl.*;
 import org.lwjgl.system.NativeResource;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
@@ -80,24 +81,6 @@ public class BraidWindow implements Surface {
         this.backendWindow.setWindowCloseCallback(() -> {
             this.eventBinding.add(CloseEvent.INSTANCE);
         });
-//
-//        GLFW.glfwSetDropCallback(this.backendWindow.handle(), this.storeNativeResource(GLFWDropCallback.create((_, count, names) -> {
-//            var paths = new ArrayList<Path>(count);
-//
-//            for (int pathIdx = 0; pathIdx < count; pathIdx++) {
-//                var pathString = GLFWDropCallback.getName(names, pathIdx);
-//
-//                try {
-//                    paths.add(Paths.get(pathString));
-//                } catch (InvalidPathException e) {
-//                    Owo.LOGGER.error("Failed to parse path '{}'", pathString, e);
-//                }
-//            }
-//
-//            if (!paths.isEmpty()) {
-//                this.eventBinding.add(new FilesDroppedEvent(paths));
-//            }
-//        })));
 
         HANDLE_TO_WINDOW.put(this.backendWindow.handle(), this.backendWindow);
     }
@@ -146,10 +129,6 @@ public class BraidWindow implements Surface {
         this.guiRenderer.close();
 
         this.remoteTarget.destroyBuffers();
-
-        for (var resource : this.resources) {
-//            resource.free();
-        }
     }
 
     // ---
@@ -211,11 +190,6 @@ public class BraidWindow implements Surface {
     }
 
     // ---
-
-    private <R extends NativeResource> R storeNativeResource(R resource) {
-        this.resources.add(resource);
-        return resource;
-    }
 
     private static final Supplier<Boolean> IS_VULKAN = Suppliers.memoize(() -> !RenderSystem.getDevice().getDeviceInfo().backendName().equals("OpenGL"));
 
@@ -357,6 +331,15 @@ public class BraidWindow implements Surface {
             event.textString().codePoints().forEach(x ->
                     eventBinding.add(new CharInputEvent((char) x, SDLKeyboard.SDL_GetModState()))
             );
+        }
+
+        public void filesDropped(List<String> files) {
+            if (files.isEmpty())
+                return;
+
+            final var paths = files.stream().map(Path::of).toList();
+
+            eventBinding.add(new FilesDroppedEvent(paths));
         }
     }
 }

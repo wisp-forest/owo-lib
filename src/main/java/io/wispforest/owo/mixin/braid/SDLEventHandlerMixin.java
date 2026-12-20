@@ -6,11 +6,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.SDLEventHandler;
 import com.mojang.blaze3d.platform.Window;
 import io.wispforest.owo.braid.core.BraidWindow;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.sdl.SDL_Event;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+
+import java.util.List;
 
 @Mixin(SDLEventHandler.class)
 public class SDLEventHandlerMixin {
@@ -18,6 +22,10 @@ public class SDLEventHandlerMixin {
     private static long getWindowHandle(SDL_Event event) {
         throw new UnsupportedOperationException("Implemented via mixin");
     }
+
+    @Shadow
+    @Final
+    private List<String> dropFiles;
 
     @ModifyReceiver(method = "pollEvents", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;handleEvent(Lorg/lwjgl/sdl/SDL_Event;)V"))
     private Window redirectToBraidWindow(Window window, SDL_Event event) {
@@ -89,7 +97,17 @@ public class SDLEventHandlerMixin {
         handler.textTyped(event.text());
     }
 
+    @WrapOperation(method = "handleDropCompleteEvent", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;execute(Ljava/lang/Runnable;)V"))
+    private void handleBraidWindowDropComplete(Minecraft instance, Runnable runnable, Operation<Void> original, SDL_Event event) {
+        final var handler = getEventHandler(event);
 
+        if (handler == null) {
+            original.call(instance, runnable);
+            return;
+        }
+
+        handler.filesDropped(List.copyOf(dropFiles));
+    }
 
     @Unique
     private Window getWindow(SDL_Event event) {
