@@ -1,7 +1,10 @@
 package io.wispforest.owo.braid.core;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.TextInputManager;
 import io.wispforest.owo.braid.core.events.UserEvent;
+import io.wispforest.owo.braid.framework.instance.WidgetInstance;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +26,8 @@ public abstract class EventBinding {
 
         return events;
     }
+
+    public abstract void setTextInputFocus(WidgetInstance<?> widgetInstance, boolean focussed);
 
     public abstract boolean isKeyPressed(int keyCode);
 
@@ -58,12 +63,36 @@ public abstract class EventBinding {
 
     public static class Headless extends EventBinding {
         @Override
+        public void setTextInputFocus(WidgetInstance<?> widgetInstance, boolean focussed) {
+
+        }
+
+        @Override
         public boolean isKeyPressed(int keyCode) {
             return false;
         }
     }
 
     public static class Default extends EventBinding {
+        private final TextInputManager inputManager;
+
+        public Default(TextInputManager inputManager) {
+            this.inputManager = inputManager;
+        }
+
+        public static Default fromMainWindow(Minecraft client) {
+            return new Default(client.textInputManager());
+        }
+
+        public static Default fromBraidWindow(BraidWindow window) {
+            return new Default(window.inputManager);
+        }
+
+        @Override
+        public void setTextInputFocus(WidgetInstance<?> widgetInstance, boolean focussed) {
+            inputManager.onTextInputFocusChange(widgetInstance, focussed);
+        }
+
         @Override
         public boolean isKeyPressed(int keyCode) {
             return InputConstants.isKeyDown(keyCode);

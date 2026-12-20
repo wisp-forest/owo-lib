@@ -2,10 +2,7 @@ package io.wispforest.owo.braid.core;
 
 import com.google.common.base.Suppliers;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.platform.DisplayData;
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.platform.WindowEventHandler;
+import com.mojang.blaze3d.platform.*;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.device.GpuSurface;
@@ -42,10 +39,10 @@ import java.util.function.Supplier;
 public class BraidWindow implements Surface {
     private static final Long2ObjectMap<Window> HANDLE_TO_WINDOW = new Long2ObjectOpenHashMap<>();
 
-    public final EventBinding eventBinding = new WindowEventBinding(this);
-
+    public final EventBinding eventBinding;
     public final Window backendWindow;
     private final Swapchain swapchain;
+    public final TextInputManager inputManager;
 
     private final List<NativeResource> resources = new ArrayList<>();
 
@@ -71,9 +68,8 @@ public class BraidWindow implements Surface {
                 title,
                 ((MinecraftAccessor) Minecraft.getInstance()).owo$getMonitorManager(), RenderSystemAccessor.getBACKEND());
 
-//        final var surface = device.createSurface(backendWindow.handle(), backendWindow::isIconified);
-
-//        SDLVideo.SDL_ShowWindow(this.backendWindow.handle());
+        this.inputManager = new TextInputManager(this.backendWindow);
+        this.eventBinding = EventBinding.Default.fromBraidWindow(this);
 
         this.swapchain = new VulkanSwapchain();
 
@@ -86,38 +82,6 @@ public class BraidWindow implements Surface {
         this.backendWindow.setWindowCloseCallback(() -> {
             this.eventBinding.add(CloseEvent.INSTANCE);
         });
-
-        // TODO: Callbacks
-//        GLFW.glfwSetMouseButtonCallback(this.backendWindow.handle(), this.storeNativeResource(GLFWMouseButtonCallback.create((_, button, action, mods) -> {
-//            this.eventBinding.add(switch (action) {
-//                case GLFW.GLFW_PRESS -> new MouseButtonPressEvent(button, new KeyModifiers(mods));
-//                case GLFW.GLFW_RELEASE -> new MouseButtonReleaseEvent(button, new KeyModifiers(mods));
-//                default -> throw new UnsupportedOperationException("incompatible glfw event type");
-//            });
-//        })));
-//
-//        GLFW.glfwSetCursorPosCallback(this.backendWindow.handle(), this.storeNativeResource(GLFWCursorPosCallback.create((_, mouseX, mouseY) -> {
-//            this.eventBinding.add(new MouseMoveEvent(
-//                mouseX / this.scaleFactor,
-//                mouseY / this.scaleFactor
-//            ));
-//        })));
-//
-//        GLFW.glfwSetScrollCallback(this.backendWindow.handle(), this.storeNativeResource(GLFWScrollCallback.create((_, xOffset, yOffset) -> {
-//            this.eventBinding.add(new MouseScrollEvent(xOffset, yOffset));
-//        })));
-//
-//        GLFW.glfwSetKeyCallback(this.backendWindow.handle(), this.storeNativeResource(GLFWKeyCallback.create((_, key, scancode, action, mods) -> {
-//            this.eventBinding.add(switch (action) {
-//                case GLFW.GLFW_PRESS, GLFW.GLFW_REPEAT -> new KeyPressEvent(key, scancode, new KeyModifiers(mods));
-//                case GLFW.GLFW_RELEASE -> new KeyReleaseEvent(key, scancode, new KeyModifiers(mods));
-//                default -> throw new UnsupportedOperationException("incompatible glfw event type");
-//            });
-//        })));
-//
-//        GLFW.glfwSetCharModsCallback(this.backendWindow.handle(), this.storeNativeResource(GLFWCharModsCallback.create((_, codepoint, mods) -> {
-//            this.eventBinding.add(new CharInputEvent((char) codepoint, new KeyModifiers(mods)));
-//        })));
 //
 //        GLFW.glfwSetDropCallback(this.backendWindow.handle(), this.storeNativeResource(GLFWDropCallback.create((_, count, names) -> {
 //            var paths = new ArrayList<Path>(count);
@@ -282,20 +246,6 @@ public class BraidWindow implements Surface {
     });
 
     // ---
-
-    public static class WindowEventBinding extends EventBinding {
-
-        public final BraidWindow window;
-
-        public WindowEventBinding(BraidWindow window) {
-            this.window = window;
-        }
-
-        @Override
-        public boolean isKeyPressed(int keyCode) {
-            return InputConstants.isKeyDown(keyCode);
-        }
-    }
 
     public record OpenResult(AppState state, BraidWindow window) {}
 

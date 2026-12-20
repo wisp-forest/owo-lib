@@ -78,12 +78,13 @@ public class BraidLayersBinding {
         }
 
         var refreshEvents = new BraidEventStream<Unit>();
+        var client = Minecraft.getInstance();
         var app = new AppState(
             null,
             "BraidLayersBinding",
-            Minecraft.getInstance(),
+            client,
             new LayerSurface(),
-            new EventBinding.Default(),
+            EventBinding.Default.fromMainWindow(client),
             new LayerContext(
                 refreshEvents.source(),
                 screen,

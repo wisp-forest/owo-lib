@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class BraidScreen extends Screen implements DisposableScreen {
 
-    protected final EventBinding eventBinding = new EventBinding.Default();
+    protected final EventBinding eventBinding = new EventBinding.Default(minecraft.textInputManager());
     protected final Surface.Default surface = new Surface.Default();
 
     protected final Settings settings;

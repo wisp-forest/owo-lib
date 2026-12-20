@@ -32,7 +32,7 @@ public class BraidComponent extends BaseUIComponent {
     private static final Cleaner APP_CLEANER = Cleaner.create();
 
     private final AppState appState;
-    private final EventBinding eventBinding = new EventBinding.Default();
+    private final EventBinding eventBinding = EventBinding.Default.fromMainWindow(Minecraft.getInstance());
 
     private BraidWidget.State braidWidgetState;
 
