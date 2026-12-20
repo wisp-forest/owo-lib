@@ -58,7 +58,7 @@ public class BraidDisplay {
             client.getDeltaTracker().getGameTimeDeltaTicks()
         );
 
-        this.app.draw(this.surface.guiRenderer.newGraphics(this.app.cursorPosition().x(), this.app.cursorPosition().y()));
+        this.app.draw(this.surface.guiRenderer.newGraphics(this.surface, this.app.cursorPosition().x(), this.app.cursorPosition().y()));
     }
 
     public void render(PoseStack matrices, SubmitNodeCollector queue, int light) {

@@ -20,7 +20,7 @@ public class BraidGraphics extends OwoUIGraphics {
 
     private final Surface surface;
 
-    protected BraidGraphics(Minecraft client, GuiRenderState renderState, int mouseX, int mouseY, Consumer<Runnable> setTooltipDrawer, Surface surface) {
+    public BraidGraphics(Minecraft client, GuiRenderState renderState, int mouseX, int mouseY, Consumer<Runnable> setTooltipDrawer, Surface surface) {
         this.surface = surface;
         super(client, renderState, mouseX, mouseY, setTooltipDrawer);
     }
