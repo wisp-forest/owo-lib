@@ -28,7 +28,7 @@ import net.minecraft.util.Util;
 import org.jetbrains.annotations.ApiStatus;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL32;
-import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.sdl.*;
 import org.lwjgl.system.NativeResource;
 
 import java.util.ArrayList;
@@ -64,31 +64,7 @@ public class BraidWindow implements Surface {
         }
 
         this.backendWindow = new Window(
-                new WindowEventHandler() {
-                    @Override
-                    public void framebufferSizeChanged() {
-                        withContext(Minecraft.getInstance().getWindow().handle(), () -> {
-                            remoteTarget.destroyBuffers();
-                            Owo.LOGGER.info("New size: {}x{}", backendWindow.getWidth(), backendWindow.getHeight());
-                            remoteTarget = new TextureTarget("braid window", backendWindow.getWidth(), backendWindow.getHeight(), GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
-                        });
-
-                        onResize.sink().onResize(backendWindow.getGuiScaledWidth(), backendWindow.getGuiScaledHeight());
-
-                        resizeSwapchain();
-                    }
-
-                    @Override
-                    public void resizeGui() {}
-
-                    @Override
-                    public void cursorEntered() {}
-
-                    @Override
-                    public void fullscreenStateChanged(boolean fullscreen) {
-
-                    }
-                },
+                new EventHandler(),
                 new DisplayData(width, height, OptionalInt.empty(), OptionalInt.empty(), false),
                 null,
                 false,
@@ -432,6 +408,73 @@ public class BraidWindow implements Surface {
         @Override
         public void dispose() {
             this.backendWindowSurface.close();
+        }
+    }
+    @ApiStatus.Internal
+    public class EventHandler implements WindowEventHandler {
+        private EventHandler() {
+
+        }
+
+        @Override
+        public void framebufferSizeChanged() {
+            withContext(Minecraft.getInstance().getWindow().handle(), () -> {
+                remoteTarget.resize(backendWindow.getWidth(), backendWindow.getHeight());
+            });
+
+            onResize.sink().onResize(backendWindow.getGuiScaledWidth(), backendWindow.getGuiScaledHeight());
+
+            resizeSwapchain();
+        }
+
+        @Override
+        public void resizeGui() {
+
+        }
+
+        @Override
+        public void cursorEntered() {
+
+        }
+
+        @Override
+        public void fullscreenStateChanged(boolean fullscreen) {
+
+        }
+
+        public void mouseButtonStateChanged(SDL_MouseButtonEvent event)
+        {
+            final var modifiers = SDLKeyboard.SDL_GetModState();
+            eventBinding.add(switch (event.type()) {
+                case SDLEvents.SDL_EVENT_MOUSE_BUTTON_DOWN -> new MouseButtonPressEvent(event.button(), modifiers);
+                case SDLEvents.SDL_EVENT_MOUSE_BUTTON_UP -> new MouseButtonReleaseEvent(event.button(), modifiers);
+                default -> throw new UnsupportedOperationException();
+            });
+        }
+
+        public void mouseMoved(SDL_MouseMotionEvent event) {
+            eventBinding.add(new MouseMoveEvent(
+                    event.x() / scaleFactor,
+                    event.y() / scaleFactor
+            ));
+        }
+
+        public void mouseScrolled(SDL_MouseWheelEvent event) {
+            eventBinding.add(new MouseScrollEvent(event.x(), event.y()));
+        }
+
+        public void keyStateChanged(SDL_KeyboardEvent event) {
+            eventBinding.add(switch (event.type()) {
+                case SDLEvents.SDL_EVENT_KEY_DOWN -> new KeyPressEvent(event.scancode(), event.key(), event.mod());
+                case SDLEvents.SDL_EVENT_KEY_UP -> new KeyReleaseEvent(event.scancode(), event.key(), event.mod());
+                default -> throw new UnsupportedOperationException();
+            });
+        }
+
+        public void textTyped(SDL_TextInputEvent event) {
+            event.textString().codePoints().forEach(x ->
+                    eventBinding.add(new CharInputEvent((char) x, SDLKeyboard.SDL_GetModState()))
+            );
         }
     }
 }

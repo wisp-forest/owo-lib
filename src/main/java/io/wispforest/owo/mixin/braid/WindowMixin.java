@@ -19,10 +19,6 @@ import java.util.OptionalInt;
 
 @Mixin(Window.class)
 public class WindowMixin {
-    @Shadow
-    @Final
-    private static Logger LOGGER;
-
     @WrapMethod(method = "createWindow")
     private long makeWindowShared(GpuBackend backend, int width, int height, String title, Operation<Long> original) {
         if(!BraidWindow.SHARE_NEXT_WINDOW_INSTANCE.get())
@@ -34,7 +30,6 @@ public class WindowMixin {
 
         setAttribute(1);
         final var handle = original.call(backend, width, height, title);
-        LOGGER.warn("overrode value");
         oldValue.ifPresent(WindowMixin::setAttribute);
         return handle;
     }

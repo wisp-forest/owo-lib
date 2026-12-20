@@ -71,6 +71,7 @@
     "braid.ScreenMixin",
     "braid.SDLEventHandlerMixin",
     "braid.ToastManagerMixin",
+    "braid.WindowAccessor",
     "braid.WindowMixin",
     "itemgroup.CreativeModeInventoryScreenAccessor",
     "itemgroup.CreativeModeInventoryScreenMixin",
