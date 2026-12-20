@@ -368,9 +368,7 @@ public class BraidWindow implements Surface {
 
         @Override
         public void framebufferSizeChanged() {
-            withContext(Minecraft.getInstance().getWindow().handle(), () -> {
-                remoteTarget.resize(backendWindow.getWidth(), backendWindow.getHeight());
-            });
+            remoteTarget.resize(backendWindow.getWidth(), backendWindow.getHeight());
 
             onResize.sink().onResize(backendWindow.getGuiScaledWidth(), backendWindow.getGuiScaledHeight());
 
