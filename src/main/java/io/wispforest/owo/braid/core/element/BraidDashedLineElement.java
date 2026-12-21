@@ -10,13 +10,13 @@ import org.joml.Matrix3x2f;
 import org.joml.Vector2d;
 
 public record BraidDashedLineElement(
-        Color color,
-        double thiccness,
-        double segmentLength,
-        RenderPipeline pipeline,
-        Matrix3x2f pose,
-        ScreenRectangle bounds,
-        ScreenRectangle scissorArea
+    Color color,
+    double thiccness,
+    double segmentLength,
+    RenderPipeline pipeline,
+    Matrix3x2f pose,
+    ScreenRectangle bounds,
+    ScreenRectangle scissorArea
 ) implements GuiElementRenderState {
 
     @Override
