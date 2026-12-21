@@ -3,7 +3,7 @@ package io.wispforest.owo.braid.core.events;
 public sealed interface UserEvent permits
     CloseEvent,
     CharInputEvent,
-    FilesDroppedEvent,
+    FileDroppedEvent,
     KeyPressEvent,
     KeyReleaseEvent,
     MouseButtonPressEvent,
