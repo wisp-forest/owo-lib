@@ -1,6 +1,6 @@
 //file:noinspection GradlePackageVersionRange
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.15-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom' version '1.20-SNAPSHOT'
     id 'maven-publish'
 }
 
@@ -125,7 +125,9 @@ loom {
 }
 
 dependencies {
-    localRuntime("me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}")
+//    localRuntime("me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}") {
+//        exclude "group": "net.fabricmc.fabric-api"
+//    }
     compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${project.rei_version}") {
         exclude "group": "net.fabricmc.fabric-api"
     }
@@ -133,7 +135,7 @@ dependencies {
         exclude "group": "net.fabricmc.fabric-api"
     }
     compileOnly("me.shedaniel.cloth:basic-math:0.6.1")
-    compileOnly("dev.architectury:architectury-fabric:21.0.7")
+    implementation("dev.architectury:architectury-fabric:22.0.5")
 
     compileOnly("dev.emi:emi-fabric:${project.emi_version}") {
         exclude "group": "net.fabricmc.fabric-api"

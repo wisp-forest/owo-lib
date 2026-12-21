@@ -1,6 +1,7 @@
 package io.wispforest.owo.braid.widgets.textinput;
 
 import io.wispforest.owo.braid.core.Aabb2d;
+import io.wispforest.owo.braid.core.AppState;
 import io.wispforest.owo.braid.framework.BuildContext;
 import io.wispforest.owo.braid.framework.proxy.WidgetState;
 import io.wispforest.owo.braid.framework.widget.StatefulWidget;
@@ -262,10 +263,14 @@ public class EditableText extends StatefulWidget {
                 focusable -> focusable
                     .focusGainedCallback(() -> {
                         this.focused = true;
+                        final var binding = AppState.of(context).eventBinding;
+                        binding.setTextInputFocus(context.instance(), true);
                         this.restartBlinking();
                     })
                     .focusLostCallback(() -> {
                         this.focused = false;
+                        final var binding = AppState.of(context).eventBinding;
+                        binding.setTextInputFocus(context.instance(), true);
                         this.stopBlinking();
                     })
                     .charCallback((charCode, modifiers) -> this.instance().onChar(charCode))
