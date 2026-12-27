@@ -22,6 +22,12 @@ public class StatelessProxy extends ComposedProxy {
     }
 
     @Override
+    public void reattach(WidgetProxy newParent, @Nullable Object newSlot) {
+        super.reattach(newParent, newSlot);
+        this.rebuild(true);
+    }
+
+    @Override
     protected void doRebuild() {
         var newWidget = ((StatelessWidget) this.widget()).build(this);
         super.doRebuild();

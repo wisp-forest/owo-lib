@@ -31,6 +31,12 @@ public class StatefulProxy extends ComposedProxy {
     }
 
     @Override
+    public void reattach(WidgetProxy newParent, @Nullable Object newSlot) {
+        super.reattach(newParent, newSlot);
+        this.rebuild();
+    }
+
+    @Override
     public void notifyDependenciesChanged() {
         super.notifyDependenciesChanged();
         this.dependenciesChanged = true;
@@ -40,6 +46,18 @@ public class StatefulProxy extends ComposedProxy {
     public void unmount() {
         super.unmount();
         this.state.dispose();
+    }
+
+    @Override
+    public void deactivate() {
+        state.deactivate();
+        super.deactivate();
+    }
+
+    @Override
+    public void activate() {
+        super.activate();
+        state.activate();
     }
 
     @Override

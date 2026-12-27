@@ -32,15 +32,26 @@ public abstract non-sealed class InstanceWidgetProxy extends WidgetProxy {
     public void mount(WidgetProxy parent, @Nullable Object slot) {
         super.mount(parent, slot);
 
-        var ancestor = parent;
-        while (!(ancestor instanceof InstanceWidgetProxy)) {
-            this.ancestorsUntilNextInstanceProxy.add(ancestor);
-            ancestor = ancestor.parent();
-        }
-
-        this.ancestorsUntilNextInstanceProxy.add(ancestor);
+        this.refreshAncestorsUntilNextInstanceProxy(parent);
 
         this.rebuild();
+        this.notifyAncestors();
+    }
+
+    @Override
+    public void reattach(WidgetProxy newParent, @Nullable Object newSlot) {
+        super.reattach(newParent, newSlot);
+        this.rebuild();
+    }
+
+    @Override
+    void activate() {
+        super.activate();
+
+        if (parent() != null) {
+            refreshAncestorsUntilNextInstanceProxy(parent());
+        }
+
         this.notifyAncestors();
     }
 
@@ -61,6 +72,19 @@ public abstract non-sealed class InstanceWidgetProxy extends WidgetProxy {
     public void updateWidget(Widget newWidget) {
         super.updateWidget(newWidget);
         this.instance.setWidget((InstanceWidget) newWidget);
+    }
+
+    private void refreshAncestorsUntilNextInstanceProxy(WidgetProxy parent) {
+        ancestorsUntilNextInstanceProxy.clear();
+
+        var ancestor = parent;
+        while (!(ancestor instanceof InstanceWidgetProxy)) {
+            ancestorsUntilNextInstanceProxy.add(ancestor);
+            assert ancestor != null;
+            ancestor = ancestor.parent();
+        }
+
+        ancestorsUntilNextInstanceProxy.add(ancestor);
     }
 
     private void notifyAncestors() {

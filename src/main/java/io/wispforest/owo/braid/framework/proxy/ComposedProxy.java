@@ -34,4 +34,11 @@ public abstract non-sealed class ComposedProxy extends WidgetProxy {
     public void notifyDescendantInstance(@Nullable WidgetInstance<?> instance, @Nullable Object slot) {
         this.descendantInstance = instance;
     }
+
+    @Override
+    public void forgetChild(WidgetProxy child) {
+        if (this.child == child) {
+            this.child = null;
+        }
+    }
 }

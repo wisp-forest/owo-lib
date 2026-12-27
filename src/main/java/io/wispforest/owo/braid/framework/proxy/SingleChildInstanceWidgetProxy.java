@@ -42,4 +42,11 @@ public class SingleChildInstanceWidgetProxy extends InstanceWidgetProxy {
             visitor.visit(this.child);
         }
     }
+
+    @Override
+    public void forgetChild(WidgetProxy child) {
+        if (this.child == child) {
+            this.child = null;
+        }
+    }
 }
