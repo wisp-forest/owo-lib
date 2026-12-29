@@ -58,7 +58,7 @@ public abstract sealed class WidgetProxy implements BuildContext, Comparable<Wid
         Preconditions.checkArgument(newParent.mounted(), "parent proxy must be mounted before its children");
         Preconditions.checkArgument(newParent.host == host, "cannot reattach a proxy to a tree with a different host");
 
-        Preconditions.checkState(this.lifecycle == Lifecycle.DETACHED, "proxy must be in \"detached\" lifecycle state when reattach() is called");
+        Preconditions.checkState(this.lifecycle == Lifecycle.DETACHED, "proxy must be in DETACHED lifecycle state when reattach() is called");
         lifecycle = Lifecycle.LIVE;
 
         this.parent = newParent;
@@ -69,7 +69,7 @@ public abstract sealed class WidgetProxy implements BuildContext, Comparable<Wid
     }
 
     public void detach() {
-        Preconditions.checkState(this.lifecycle == Lifecycle.LIVE, "proxy must be in \"live\" lifecycle state when detach() is called");
+        Preconditions.checkState(this.lifecycle == Lifecycle.LIVE, "proxy must be in LIVE lifecycle state when detach() is called");
         lifecycle = Lifecycle.DETACHED;
 
         deactivateRecursively(this);
@@ -132,7 +132,7 @@ public abstract sealed class WidgetProxy implements BuildContext, Comparable<Wid
     }
 
     public void unmount() {
-        Preconditions.checkState(this.lifecycle == Lifecycle.LIVE, "proxy must be in LIVE lifecycle state when unmount() is called");
+        Preconditions.checkState(this.lifecycle == Lifecycle.LIVE || this.lifecycle == Lifecycle.DETACHED, "proxy must be in LIVE or DETACHED lifecycle state when unmount() is called");
         this.lifecycle = Lifecycle.DEAD;
 
         if (this.dependencies != null) {
