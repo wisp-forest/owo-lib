@@ -1,7 +1,6 @@
 package io.wispforest.owo.braid.core;
 
 import com.google.common.collect.Iterables;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import io.wispforest.owo.braid.core.cursor.CursorStyle;
 import io.wispforest.owo.braid.core.events.*;
 import io.wispforest.owo.braid.framework.BuildContext;
@@ -12,6 +11,7 @@ import io.wispforest.owo.braid.framework.proxy.SingleChildInstanceWidgetProxy;
 import io.wispforest.owo.braid.framework.proxy.WidgetProxy;
 import io.wispforest.owo.braid.framework.widget.InheritedWidget;
 import io.wispforest.owo.braid.framework.widget.SingleChildInstanceWidget;
+import io.wispforest.owo.braid.framework.widget.TeleportKey;
 import io.wispforest.owo.braid.framework.widget.Widget;
 import io.wispforest.owo.braid.widgets.basic.VisitorWidget;
 import io.wispforest.owo.braid.widgets.eventstream.BraidEventStream;
@@ -50,6 +50,8 @@ public class AppState implements InstanceHost, ProxyHost {
     private Deque<AnimationCallback> animationCallbacks = new LinkedList<>();
     private final PriorityQueue<ScheduledCallback> callbacks = new PriorityQueue<>();
     private Deque<Runnable> postLayoutCallbacks = new LinkedList<>();
+    private Map<TeleportKey, WidgetProxy> teleportKeyRegistry = new HashMap<>();
+    private List<WidgetProxy> inactiveWidgetProxies = new ArrayList<>();
     private final String name;
     private final RootProxy root;
 
@@ -264,6 +266,14 @@ public class AppState implements InstanceHost, ProxyHost {
         if (anyTreeMutations) {
             this.inspector.refresh();
         }
+
+        inactiveWidgetProxies.sort(Comparator.naturalOrder());
+        for (var proxy : inactiveWidgetProxies) {
+            if (proxy.lifecycle == WidgetProxy.Lifecycle.DETACHED) {
+                proxy.unmount();
+            }
+        }
+        inactiveWidgetProxies.clear();
 
         if (!this.postLayoutCallbacks.isEmpty()) {
             var callbacksForThisFrame = this.postLayoutCallbacks;
@@ -539,6 +549,32 @@ public class AppState implements InstanceHost, ProxyHost {
     @Override
     public void schedulePostLayoutCallback(Runnable callback) {
         this.postLayoutCallbacks.offer(callback);
+    }
+
+    @Override
+    public void registerTeleportKey(TeleportKey key, WidgetProxy proxy) {
+        teleportKeyRegistry.put(key, proxy);
+    }
+
+    @Override
+    public void unregisterTeleportKey(TeleportKey key, WidgetProxy proxy) {
+        assert teleportKeyRegistry.get(key) == proxy;
+        teleportKeyRegistry.remove(key);
+    }
+
+    @Override
+    public @Nullable WidgetProxy getProxyByTeleportKey(TeleportKey key) {
+        return teleportKeyRegistry.get(key);
+    }
+
+    @Override
+    public void addInactiveWidgetProxy(WidgetProxy proxy) {
+        inactiveWidgetProxies.add(proxy);
+    }
+
+    @Override
+    public void removeInactiveWidgetProxy(WidgetProxy proxy) {
+        inactiveWidgetProxies.remove(proxy);
     }
 
     @Override

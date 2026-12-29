@@ -80,7 +80,8 @@ public class TestSelector extends StatefulWidget {
         SPINNY_GHAST,
         OPTIMIZATION,
         AUTOMATIC_ANIMATION,
-        KDL_WIDGETS
+        KDL_WIDGETS,
+        TELEPORTATION
     }
 
     @Override
@@ -191,6 +192,7 @@ public class TestSelector extends StatefulWidget {
                                                         case OPTIMIZATION -> new OptimizationTest();
                                                         case AUTOMATIC_ANIMATION -> new AutomaticAnimationTest();
                                                         case KDL_WIDGETS -> new KdlWidgetsTest();
+                                                        case TELEPORTATION -> new TeleportationTest();
                                                         case null -> new Center(Label.literal("select a test"));
                                                     }
                                                 )

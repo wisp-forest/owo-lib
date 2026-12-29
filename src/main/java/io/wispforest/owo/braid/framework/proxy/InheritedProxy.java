@@ -35,10 +35,20 @@ public class InheritedProxy extends ComposedProxy {
     @Override
     public void mount(WidgetProxy parent, @Nullable Object slot) {
         super.mount(parent, slot);
+        this.rebuild();
+    }
+
+    @Override
+    public void reattach(WidgetProxy newParent, @Nullable Object newSlot) {
+        super.reattach(newParent, newSlot);
+        this.rebuild();
+    }
+
+    @Override
+    protected void updateInheritance() {
+        super.updateInheritance();
         this.inheritedProxies = this.inheritedProxies != null ? new HashMap<>(this.inheritedProxies) : new HashMap<>();
         this.inheritedProxies.put(((InheritedWidget) this.widget()).inheritedKey(), this);
-
-        this.rebuild();
     }
 
     @Override

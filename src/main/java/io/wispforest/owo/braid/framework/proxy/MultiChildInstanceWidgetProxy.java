@@ -9,16 +9,16 @@ import io.wispforest.owo.braid.framework.widget.MultiChildInstanceWidget;
 import io.wispforest.owo.braid.framework.widget.Widget;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class MultiChildInstanceWidgetProxy extends InstanceWidgetProxy {
-    public List<WidgetProxy> children = new ArrayList<>();
+    private List<WidgetProxy> children = new ArrayList<>();
     public List<WidgetInstance<?>> childInstances = new ArrayList<>();
+    // We keep a set of forgotten children to avoid O(n^2) work walking _children
+    // repeatedly to remove children.
+    private final Set<WidgetProxy> forgottenChildren = new HashSet<>();
 
     public MultiChildInstanceWidgetProxy(MultiChildInstanceWidget widget) {
         super(widget);
@@ -30,9 +30,13 @@ public class MultiChildInstanceWidgetProxy extends InstanceWidgetProxy {
         return (MultiChildWidgetInstance<? extends InstanceWidget>) super.instance();
     }
 
+    public List<WidgetProxy> children() {
+        return children.stream().filter(child -> !forgottenChildren.contains(child)).toList();
+    }
+
     @Override
     public void visitChildren(Visitor visitor) {
-        for (var child : children) {
+        for (var child : children()) {
             visitor.visit(child);
         }
     }
@@ -41,6 +45,10 @@ public class MultiChildInstanceWidgetProxy extends InstanceWidgetProxy {
     public void updateWidget(Widget newWidget) {
         super.updateWidget(newWidget);
         rebuild(true);
+    }
+
+    private @Nullable WidgetProxy replaceWithNullIfForgotten(WidgetProxy child) {
+        return forgottenChildren.contains(child) ? null : child;
     }
 
     @Override
@@ -68,10 +76,10 @@ public class MultiChildInstanceWidgetProxy extends InstanceWidgetProxy {
 
         // sync from the top
         while ((oldChildrenTop <= oldChildrenBottom) && (newChildrenTop <= newChildrenBottom)) {
-            var oldChild = this.children.get(oldChildrenTop);
+            var oldChild = replaceWithNullIfForgotten(this.children.get(oldChildrenTop));
             var newWidget = newWidgets.get(newChildrenTop);
 
-            if (!Widget.canUpdate(oldChild.widget(), newWidget)) {
+            if (oldChild != null && !Widget.canUpdate(oldChild.widget(), newWidget)) {
                 break;
             }
 
@@ -84,10 +92,10 @@ public class MultiChildInstanceWidgetProxy extends InstanceWidgetProxy {
 
         // scan from the bottom
         while ((oldChildrenTop <= oldChildrenBottom) && (newChildrenTop <= newChildrenBottom)) {
-            var oldChild = this.children.get(oldChildrenTop);
+            var oldChild = replaceWithNullIfForgotten(this.children.get(oldChildrenTop));
             var newWidget = newWidgets.get(newChildrenTop);
 
-            if (!Widget.canUpdate(oldChild.widget(), newWidget)) {
+            if (oldChild != null && !Widget.canUpdate(oldChild.widget(), newWidget)) {
                 break;
             }
 
@@ -103,13 +111,15 @@ public class MultiChildInstanceWidgetProxy extends InstanceWidgetProxy {
         if (hasOldChildren) {
             keyedOldChildren = new HashMap<>();
             while (oldChildrenTop <= oldChildrenBottom) {
-                var oldChild = this.children.get(oldChildrenTop);
-                var key = oldChild.widget().key();
+                var oldChild = replaceWithNullIfForgotten(this.children.get(oldChildrenTop));
+                if (oldChild != null) {
+                    var key = oldChild.widget().key();
 
-                if (key != null) {
-                    keyedOldChildren.put(key, oldChild);
-                } else {
-                    oldChild.unmount();
+                    if (key != null) {
+                        keyedOldChildren.put(key, oldChild);
+                    } else {
+                        oldChild.detach();
+                    }
                 }
 
                 oldChildrenTop++;
@@ -159,12 +169,22 @@ public class MultiChildInstanceWidgetProxy extends InstanceWidgetProxy {
         // dispose keyed proxies that were not reused
         if (hasOldChildren && !keyedOldChildren.isEmpty()) {
             for (var proxy : keyedOldChildren.values()) {
-                proxy.unmount();
+                if (!forgottenChildren.contains(proxy)) {
+                    proxy.detach();
+                }
             }
         }
 
         // finally, install new children
         this.children = newChildren;
+
+        this.forgottenChildren.clear();
+    }
+
+    @Override
+    public void forgetChild(WidgetProxy child) {
+        forgottenChildren.add(child);
+        super.forgetChild(child);
     }
 
     @Override

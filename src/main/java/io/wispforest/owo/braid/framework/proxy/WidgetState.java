@@ -26,6 +26,8 @@ public abstract class WidgetState<T extends StatefulWidget> {
 
     public void init() {}
     public void dispose() {}
+    public void deactivate() {}
+    public void activate() {}
 
     public void didUpdateWidget(T oldWidget) {}
     public void notifyDependenciesChanged() {}

@@ -3,6 +3,7 @@ package io.wispforest.owo.braid.framework.proxy;
 import com.google.common.base.Preconditions;
 import io.wispforest.owo.braid.framework.BuildContext;
 import io.wispforest.owo.braid.framework.instance.WidgetInstance;
+import io.wispforest.owo.braid.framework.widget.TeleportKey;
 import io.wispforest.owo.braid.framework.widget.Widget;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.NotNull;
@@ -40,13 +41,89 @@ public abstract sealed class WidgetProxy implements BuildContext, Comparable<Wid
         Preconditions.checkState(this.lifecycle == Lifecycle.INITIAL, "proxy must be in INITIAL lifecycle state when mount() is called");
         this.lifecycle = Lifecycle.LIVE;
 
-        this.inheritedProxies = parent.inheritedProxies;
-
         this.parent = parent;
         this.parentBuildScope = parent.buildScope();
         this.setDepth(parent.depth + 1);
         this.slot = slot;
         this.host = parent.host;
+
+        updateInheritance();
+
+        if (widget.key() instanceof TeleportKey key && host != null) {
+            host.registerTeleportKey(key, this);
+        }
+    }
+
+    public void reattach(WidgetProxy newParent, @Nullable Object newSlot) {
+        Preconditions.checkArgument(newParent.mounted(), "parent proxy must be mounted before its children");
+        Preconditions.checkArgument(newParent.host == host, "cannot reattach a proxy to a tree with a different host");
+
+        Preconditions.checkState(this.lifecycle == Lifecycle.DETACHED, "proxy must be in DETACHED lifecycle state when reattach() is called");
+        lifecycle = Lifecycle.LIVE;
+
+        this.parent = newParent;
+        this.parentBuildScope = newParent.buildScope();
+        this.slot = newSlot;
+
+        activateRecursively(this);
+    }
+
+    public void detach() {
+        Preconditions.checkState(this.lifecycle == Lifecycle.LIVE, "proxy must be in LIVE lifecycle state when detach() is called");
+        lifecycle = Lifecycle.DETACHED;
+
+        deactivateRecursively(this);
+        assert host != null;
+        host.addInactiveWidgetProxy(this);
+
+        parent = null;
+        slot = null;
+
+        visitChildren((c) -> c.slot = null);
+    }
+
+    private static void deactivateRecursively(WidgetProxy proxy) {
+        proxy.deactivate();
+        proxy.visitChildren(WidgetProxy::deactivateRecursively);
+    }
+
+    @MustBeInvokedByOverriders
+    void deactivate() {
+        if (dependencies != null) {
+            for (var dependency : dependencies) {
+                dependency.removeDependent(this);
+            }
+        }
+        inheritedProxies = null;
+        lifecycle = Lifecycle.DETACHED;
+    }
+
+    private static void activateRecursively(WidgetProxy proxy) {
+        proxy.activate();
+        proxy.visitChildren(WidgetProxy::activateRecursively);
+    }
+
+    @MustBeInvokedByOverriders
+    void activate() {
+        lifecycle = Lifecycle.LIVE;
+
+        var hadDependencies = dependencies != null && !dependencies.isEmpty();
+        if (dependencies != null) {
+            dependencies.clear();
+        }
+
+        updateInheritance();
+
+        if (hadDependencies) {
+            notifyDependenciesChanged();
+        }
+
+        depth = (parent == null ? -1 : parent.depth) + 1;
+    }
+
+    @MustBeInvokedByOverriders
+    protected void updateInheritance() {
+        inheritedProxies = parent == null ? null : parent.inheritedProxies;
     }
 
     @MustBeInvokedByOverriders
@@ -55,7 +132,7 @@ public abstract sealed class WidgetProxy implements BuildContext, Comparable<Wid
     }
 
     public void unmount() {
-        Preconditions.checkState(this.lifecycle == Lifecycle.LIVE, "proxy must be in LIVE lifecycle state when unmount() is called");
+        Preconditions.checkState(this.lifecycle == Lifecycle.LIVE || this.lifecycle == Lifecycle.DETACHED, "proxy must be in LIVE or DETACHED lifecycle state when unmount() is called");
         this.lifecycle = Lifecycle.DEAD;
 
         if (this.dependencies != null) {
@@ -64,7 +141,14 @@ public abstract sealed class WidgetProxy implements BuildContext, Comparable<Wid
             }
         }
 
+        if (widget.key() instanceof TeleportKey key && host != null) {
+            host.unregisterTeleportKey(key, this);
+        }
+
         visitChildren(Visitors.UNMOUNT);
+    }
+
+    public void forgetChild(WidgetProxy child) {
     }
 
     public void markNeedsRebuild() {
@@ -83,7 +167,7 @@ public abstract sealed class WidgetProxy implements BuildContext, Comparable<Wid
 
     protected @Nullable WidgetProxy refreshChild(@Nullable WidgetProxy child, @Nullable Widget newWidget, @Nullable Object newSlot) {
         if (newWidget == null) {
-            if (child != null) child.unmount();
+            if (child != null) child.detach();
             return null;
         }
 
@@ -99,13 +183,50 @@ public abstract sealed class WidgetProxy implements BuildContext, Comparable<Wid
             return child;
         } else {
             if (child != null) {
-                child.unmount();
+                child.detach();
             }
 
-            var newProxy = newWidget.proxy();
-            newProxy.mount(this, newSlot);
-            return newProxy;
+            return createOrRetakeProxy(newWidget, newSlot);
         }
+    }
+
+    private WidgetProxy createOrRetakeProxy(Widget newWidget, @Nullable Object newSlot) {
+        var key = newWidget.key();
+        var inactiveChild = key instanceof TeleportKey teleportKey
+            ? retakeInactiveProxy(teleportKey, newWidget)
+            : null;
+
+        if (inactiveChild != null) {
+            inactiveChild.reattach(this, newSlot);
+
+            return refreshChild(inactiveChild, newWidget, newSlot);
+        } else {
+            var newChild = newWidget.proxy();
+            newChild.mount(this, newSlot);
+
+            return newChild;
+        }
+    }
+
+    private WidgetProxy retakeInactiveProxy(TeleportKey key, Widget newWidget) {
+        assert host != null;
+        var proxy = host.getProxyByTeleportKey(key);
+        if (proxy == null) {
+            return null;
+        }
+
+        if (!Widget.canUpdate(proxy.widget, newWidget)) {
+            return null;
+        }
+
+        var parent = proxy.parent;
+        if (parent != null) {
+            parent.forgetChild(proxy);
+            proxy.detach();
+        }
+
+        host.removeInactiveWidgetProxy(proxy);
+        return proxy;
     }
 
     @MustBeInvokedByOverriders
@@ -244,7 +365,7 @@ public abstract sealed class WidgetProxy implements BuildContext, Comparable<Wid
     }
 
     public enum Lifecycle {
-        INITIAL, LIVE, DEAD
+        INITIAL, LIVE, DETACHED, DEAD
     }
 }
 
